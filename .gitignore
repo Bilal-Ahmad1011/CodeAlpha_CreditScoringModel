@@ -1,0 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Notebook, test, and tool caches
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Temporary and local operating-system files
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local data and trained models
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+models/*
+!models/.gitkeep
+
+# Keep the final evaluation artifacts for internship submission.
+outputs/*
+!outputs/confusion_matrices/
+!outputs/roc_curves/
+!outputs/feature_importance/
+!outputs/metrics/
+
+outputs/confusion_matrices/*
+!outputs/confusion_matrices/.gitkeep
+!outputs/confusion_matrices/logistic_regression.png
+!outputs/confusion_matrices/decision_tree.png
+!outputs/confusion_matrices/random_forest.png
+
+outputs/roc_curves/*
+!outputs/roc_curves/.gitkeep
+!outputs/roc_curves/model_comparison.png
+
+outputs/feature_importance/*
+!outputs/feature_importance/.gitkeep
+!outputs/feature_importance/decision_tree.png
+!outputs/feature_importance/random_forest.png
+
+outputs/metrics/*
+!outputs/metrics/.gitkeep
+!outputs/metrics/model_metrics.csv
