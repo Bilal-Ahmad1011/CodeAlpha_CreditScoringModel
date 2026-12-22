@@ -2,7 +2,6 @@
 
 A beginner-friendly classification project that compares Logistic Regression, a Decision Tree, and a Random Forest using the UCI Statlog German Credit dataset. It includes a reproducible preprocessing and training workflow, evaluation metrics and plots, and a command-line prediction module for one new applicant.
 
-> **Educational use only.** This project is not suitable for real credit decisions. The dataset is small, historical, and contains sensitive attributes. Its predictions may reflect unfair patterns in the source data.
 
 ## Project objective
 
@@ -316,36 +315,4 @@ jupyter notebook .\notebooks\credit_scoring_eda.ipynb
 - Add fairness analysis and carefully justify whether sensitive or proxy features should be used.
 - Evaluate on a larger, more recent, appropriately licensed dataset before considering any real-world research use.
 
-## GitHub preparation
 
-### What to include and exclude
-
-The current `.gitignore` keeps local or reproducible items out of Git: `.venv/`, `data/raw/german.data`, generated `.joblib` model files, Python/editor caches, temporary files, `.env` files, and private-key/certificate files. It allows the project's final evaluation artifacts—the named PNG plots and `model_metrics.csv`—to be included as submission evidence.
-
-The shared `.vscode/settings.json` is safe to include: it selects the VS Code virtual-environment manager and contains no absolute local path. Do not commit credentials if any are added in the future. A pattern-based scan of the current source, notebook, README, requirements, `.gitignore`, and VS Code files found no common hard-coded API-key/password assignments, bearer tokens, or private-key blocks. This is not a substitute for reviewing files before a public push.
-
-### Suggested repository details
-
-- **Repository name:** `codealpha-credit-scoring-model`
-- **Description:** `A beginner-friendly credit-risk classification project comparing Logistic Regression, Decision Tree, and Random Forest on the UCI German Credit dataset.`
-
-### Commands to upload manually
-
-No GitHub repository or remote is configured automatically by this project. First create an **empty** repository on GitHub with the suggested name, then replace `YOUR-USERNAME` below with your GitHub username. Review `git status` before committing. The `.gitignore` rules exclude the raw dataset and model binaries.
-
-```powershell
-Set-Location -Path "D:\CodeAlpha_CreditScoringModel"
-git init -b main
-git add .
-git status --short
-git diff --cached --stat
-git commit -m "Prepare CodeAlpha credit scoring submission"
-git remote add origin "https://github.com/YOUR-USERNAME/codealpha-credit-scoring-model.git"
-git push -u origin main
-```
-
-If Git needs your commit author details, configure your own Git name and email before committing. Do not put passwords, access tokens, or other credentials in the repository or remote URL.
-
-## Citation
-
-Hofmann, H. (1994). *Statlog (German Credit Data).* UCI Machine Learning Repository. <https://doi.org/10.24432/C5NC77>. Dataset page: <https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data>.
