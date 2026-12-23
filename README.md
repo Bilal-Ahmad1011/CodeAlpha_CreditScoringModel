@@ -1,241 +1,297 @@
 # Credit Scoring Model
 
-A beginner-friendly classification project that compares Logistic Regression, a Decision Tree, and a Random Forest using the UCI Statlog German Credit dataset. It includes a reproducible preprocessing and training workflow, evaluation metrics and plots, and a command-line prediction module for one new applicant.
+A beginner-friendly machine-learning project that compares Logistic Regression, a Decision Tree, and a Random Forest on the UCI Statlog German Credit dataset. It provides data exploration, preprocessing, model training and evaluation, a command-line prediction tool, and a Streamlit web interface.
 
+> **Educational use only.** This project is not suitable for real credit approval or other consequential decisions. The dataset is small, historical, and contains sensitive attributes.
 
-## Project objective
+## Project overview
 
-The objective is to use historical applicant information to predict the dataset's credit-risk label. In this project, the **positive class is bad credit risk (`1`)**. The models learn from labeled examples; they do not establish whether an individual is actually creditworthy in a real lending context.
+The project demonstrates how classification models can learn from historical applicant records to predict the dataset's credit-risk label. The positive class is **Bad Credit (`1`)**. Users can inspect the data and model metrics, or enter an applicant's information in the web interface to see the saved Random Forest's predicted class and estimated probability of bad credit.
+
+This is a learning demonstration, not a financial product or a recommendation about an actual applicant.
+
+## Features
+
+- Loads the original UCI German Credit data automatically when it is not already present.
+- Explores the data in a Jupyter notebook.
+- Preprocesses numeric and categorical features in scikit-learn pipelines.
+- Trains and compares Logistic Regression, Decision Tree, and Random Forest classifiers.
+- Reports Accuracy, Precision, Recall, F1-score, and ROC-AUC.
+- Generates confusion matrices, a combined ROC curve, and tree-model feature-importance plots.
+- Predicts credit risk through a command-line JSON interface or Streamlit form.
+- Validates prediction inputs and displays a `Good Credit` or `Bad Credit` label and, when supported, the estimated bad-credit probability.
 
 ## Dataset
 
-The project uses the original, whitespace-separated `german.data` file from the **UCI Statlog (German Credit Data)** dataset:
+This project uses the original whitespace-separated `german.data` file from the **UCI Statlog (German Credit Data)** dataset:
 
 - Official dataset page: <https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data>
-- Direct data download: <https://archive.ics.uci.edu/ml/machine-learning-databases/statlog/german/german.data>
+- Direct download: <https://archive.ics.uci.edu/ml/machine-learning-databases/statlog/german/german.data>
 - Dataset DOI: <https://doi.org/10.24432/C5NC77>
-- License: Creative Commons Attribution 4.0 International (CC BY 4.0), as identified on the UCI page.
+- UCI lists the dataset under the Creative Commons Attribution 4.0 International (CC BY 4.0) license.
 
-The dataset has **1,000 records, 20 input features, and one target column**. The verified source has 700 examples labeled good and 300 labeled bad, with no missing or duplicate records. The project downloads the source file to `data/raw/german.data` when it is needed and the file is not already present.
+The dataset contains **1,000 records, 20 input features, and one target column**. The project saves the downloaded source at `data/raw/german.data`; this raw file is excluded from Git by `.gitignore`.
 
 ### Input features
 
-These are the feature names used by the project, along with plain-language descriptions. Categorical values use the codes in the original UCI file; the full code definitions are available on the [UCI dataset page](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data).
+The feature names below are the names expected by this project's trained pipelines and prediction tools. Categorical inputs use the source dataset's codes. Consult the [UCI dataset page](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data) for the original value definitions.
 
-| # | Project feature | Type | What it describes |
+| # | Feature | Type | Description |
 |---:|---|---|---|
-| 1 | `checking_account_status` | Categorical | Status of the applicant's existing checking account. |
+| 1 | `checking_account_status` | Categorical | Status of the existing checking account. |
 | 2 | `duration_months` | Numeric | Requested credit duration, in months. |
 | 3 | `credit_history` | Categorical | Previous credit history and repayment record. |
 | 4 | `purpose` | Categorical | Stated purpose of the credit. |
 | 5 | `credit_amount` | Numeric | Requested credit amount. |
-| 6 | `savings_account` | Categorical | Savings account or bond category. |
-| 7 | `employment_since` | Categorical | How long the applicant has been employed. |
-| 8 | `installment_rate` | Numeric | Installment rate as a percentage of disposable income (an encoded level). |
-| 9 | `personal_status_sex` | Categorical and sensitive | Historical personal-status/sex category. |
+| 6 | `savings_account` | Categorical | Savings account or bonds category. |
+| 7 | `employment_since` | Categorical | Employment-duration category. |
+| 8 | `installment_rate` | Numeric / encoded level | Installment rate as a percentage of disposable income, represented by an integer level. |
+| 9 | `personal_status_sex` | Categorical / sensitive | Historical personal-status and sex category. |
 | 10 | `other_debtors` | Categorical | Whether another debtor or guarantor is recorded. |
-| 11 | `residence_since` | Numeric | Length of time at the current residence (an encoded level). |
+| 11 | `residence_since` | Numeric / encoded level | Present-residence duration represented by an integer level. |
 | 12 | `property` | Categorical | Recorded property category. |
 | 13 | `age` | Numeric | Applicant's age in years. |
-| 14 | `other_installment_plans` | Categorical | Other recorded installment plans. |
+| 14 | `other_installment_plans` | Categorical | Other recorded installment-plan category. |
 | 15 | `housing` | Categorical | Housing category. |
 | 16 | `existing_credits` | Numeric | Number of existing credits at this bank. |
 | 17 | `job` | Categorical | Historical job/occupation category. |
 | 18 | `people_liable` | Numeric | Number of people the applicant is liable to support. |
 | 19 | `telephone` | Categorical | Telephone status/category. |
-| 20 | `foreign_worker` | Categorical and sensitive | Historical foreign-worker indicator. |
+| 20 | `foreign_worker` | Categorical / sensitive | Historical foreign-worker indicator. |
 
-These features describe the dataset; they are not a recommendation to collect or use the same information in a real lending system.
+The labels and categories describe this historical dataset; they are not a recommendation to collect or use the same information in a real lending system.
 
-### Target and label encoding
+### Target and label meanings
 
-The original target column is named `class` in the source data. UCI documents its labels as:
+The original target column is `class`. UCI's encoding and this project's binary encoding are:
 
-| Original label | Meaning | Project label (`credit_risk`) |
+| Original label | Original meaning | Project target (`credit_risk`) |
 |---:|---|---:|
-| `1` | Good credit risk | `0` |
-| `2` | Bad credit risk | `1` |
+| `1` | Good credit risk | `0` — Good Credit |
+| `2` | Bad credit risk | `1` — Bad Credit |
 
-The mapping is performed in `src/data_preprocessing.py`. Class `1` is therefore the positive class when the project reports precision, recall, F1-score, and ROC-AUC.
+This makes bad credit risk class `1`, the positive class for Precision, Recall, F1-score, and ROC-AUC calculations.
 
-## Preprocessing and training
+## Technologies
 
-The shared preprocessing and split logic is in `src/data_preprocessing.py`.
+- **Python** — project language.
+- **Pandas and NumPy** — data loading and tabular/numeric operations.
+- **Scikit-learn** — preprocessing pipelines, train/test splitting, classifiers, and metrics.
+- **Matplotlib and Seaborn** — evaluation visualizations.
+- **Streamlit** — browser-based applicant form and prediction display.
+- **Jupyter Notebook** — exploratory data analysis.
+- **Joblib** — saving and loading fitted model pipelines.
 
-1. The source file is read as 20 applicant features and one target column.
-2. Original target labels are mapped from `1/2` to `0/1`.
-3. The data is divided into training and test partitions using a **stratified 80/20 split** and `random_state=42`. Stratification keeps the class proportions similar between the partitions.
-4. The seven numeric features are median-imputed and standardized. The 13 categorical features are most-frequent-imputed and one-hot encoded.
-5. Preprocessing is inside each scikit-learn `Pipeline`, so imputers, scaling, and category encoding are fitted on training data—not the test set. This helps prevent data leakage.
-6. Each model is trained on the same training partition. The fitted pipeline is saved as a `.joblib` file in `models/`.
+Dependencies are listed in [`requirements.txt`](requirements.txt).
 
-The source dataset has no missing values, but imputers are included as a defensive preprocessing step. The Decision Tree and Random Forest also use the shared scaling step; tree models generally do not require scaling, but the project keeps preprocessing consistent.
+## Machine-learning workflow
 
-## Algorithms
+1. **Load data:** `src/data_preprocessing.py` downloads the UCI source file if it is missing, reads its 20 features and target, and maps the target labels.
+2. **Explore data:** `notebooks/credit_scoring_eda.ipynb` displays sample rows, dataset shape, missing-value counts, target balance, and numeric-feature distributions.
+3. **Preprocess:** seven numeric features are median-imputed and standardized. Thirteen categorical features are most-frequent-imputed and one-hot encoded. These steps are kept inside scikit-learn pipelines.
+4. **Split:** a stratified 80/20 train/test split uses `random_state=42` so the models use the same partitions and the class proportions remain similar.
+5. **Train:** `src/train_model.py` trains all three classifiers using the shared preprocessing pipeline and saves their fitted pipelines in `models/`.
+6. **Evaluate:** `src/evaluate_model.py` evaluates saved models on the held-out test partition, writes metrics to CSV, and generates plots under `outputs/`.
+7. **Predict:** `src/predict.py` accepts a JSON applicant for command-line prediction. `app.py` provides a form that uses the same prediction function and the existing saved Random Forest pipeline.
 
-- **Logistic Regression** learns a weighted relationship between the input features and the probability of each class. It is a useful baseline and can be easier to interpret than an ensemble.
-- **Decision Tree** learns a sequence of questions about feature values. It is intuitive, but an unconstrained tree can overfit. This project limits its depth and minimum leaf size.
-- **Random Forest** trains many decision trees on randomized data/features and combines their predictions. This can improve stability over a single tree, though it is less straightforward to explain.
+Preprocessing is fitted on training data only, helping prevent test-set leakage. The dataset itself has no missing values, but imputers are included as defensive preprocessing. Tree-based models do not generally need scaling; this project uses the same preprocessing stages in each model pipeline.
 
-The current settings are implemented in `src/train_model.py`: Logistic Regression uses `max_iter=1000`; the Decision Tree uses `max_depth=5` and `min_samples_leaf=5`; and the Random Forest uses 300 trees, `max_depth=10`, and `min_samples_leaf=2`. All three classifiers use `random_state=42`.
+### Algorithms
 
-## Evaluation metrics and current results
+- **Logistic Regression** estimates class probabilities from weighted feature values. It provides a useful baseline.
+- **Decision Tree** makes a sequence of feature-based decisions. It is intuitive, but an unconstrained tree can overfit; this project limits its depth and minimum leaf size.
+- **Random Forest** combines predictions from many randomized decision trees. It can be more stable than one tree, though it is less straightforward to explain.
 
-The evaluation script scores the saved models on the same held-out test partition. The metrics below are read from [`outputs/metrics/model_metrics.csv`](outputs/metrics/model_metrics.csv) and rounded to three decimal places for display.
+Current model settings are in `src/train_model.py`: Logistic Regression has `max_iter=1000`; the Decision Tree has `max_depth=5` and `min_samples_leaf=5`; and the Random Forest has 300 trees, `max_depth=10`, and `min_samples_leaf=2`. Each classifier uses `random_state=42`.
+
+## Model performance
+
+The table below is based on the current contents of [`outputs/metrics/model_metrics.csv`](outputs/metrics/model_metrics.csv). Values are displayed to six decimal places for readability; the CSV contains the stored values.
 
 | Model | Accuracy | Precision | Recall | F1-score | ROC-AUC |
 |---|---:|---:|---:|---:|---:|
-| Logistic Regression | 0.780 | 0.667 | 0.533 | 0.593 | 0.804 |
-| Decision Tree | 0.675 | 0.459 | 0.467 | 0.463 | 0.670 |
-| Random Forest | 0.780 | 0.750 | 0.400 | 0.522 | 0.811 |
+| Logistic Regression | 0.780000 | 0.666667 | 0.533333 | 0.592593 | 0.804048 |
+| Decision Tree | 0.675000 | 0.459016 | 0.466667 | 0.462810 | 0.670476 |
+| Random Forest | 0.780000 | 0.750000 | 0.400000 | 0.521739 | 0.810714 |
 
-These are the results from this project's current fixed train/test split, not a guarantee of future performance. The full stored values are in the CSV; rerunning training/evaluation can update the generated artifacts if code, data, or model settings change.
+These are results from one fixed stratified test split, not a guarantee of future performance. The Random Forest has the highest ROC-AUC and Precision in this run; Logistic Regression has higher Recall for the bad-credit class. Metric trade-offs matter, and no single value describes every kind of model error.
 
-- **Accuracy** is the fraction of all test predictions that are correct.
-- **Precision** for class `1` is the fraction of applicants predicted as bad risk that are labeled bad risk.
-- **Recall** for class `1` is the fraction of applicants labeled bad risk that the model identifies.
-- **F1-score** combines precision and recall using their harmonic mean.
-- **ROC-AUC** measures how well the model ranks bad-risk examples above good-risk examples across probability thresholds. It uses predicted probabilities, not just the default class threshold.
+- **Accuracy:** fraction of all test predictions that are correct.
+- **Precision:** among predictions of bad credit, fraction that are labeled bad credit.
+- **Recall:** among examples labeled bad credit, fraction the model identifies as bad credit.
+- **F1-score:** harmonic-mean summary of Precision and Recall.
+- **ROC-AUC:** measures how well predicted scores rank bad-credit examples above good-credit examples across thresholds.
 
-No single metric tells the whole story. For example, the Random Forest has the highest ROC-AUC and precision in this split, while Logistic Regression has higher bad-risk recall. Which trade-off matters depends on the application and the cost of each type of mistake.
+### Evaluation plots
 
-## Evaluation visualizations
+Running `python -m src.evaluate_model` regenerates these artifacts:
 
-Running `python -m src.evaluate_model` creates the following files:
+| Artifact | What it shows |
+|---|---|
+| `outputs/confusion_matrices/logistic_regression.png` | Actual versus predicted labels for Logistic Regression. |
+| `outputs/confusion_matrices/decision_tree.png` | Actual versus predicted labels for the Decision Tree. |
+| `outputs/confusion_matrices/random_forest.png` | Actual versus predicted labels for the Random Forest. |
+| `outputs/roc_curves/model_comparison.png` | ROC curves and AUC comparison for all three models. |
+| `outputs/feature_importance/decision_tree.png` | Top 15 encoded features used by the Decision Tree. |
+| `outputs/feature_importance/random_forest.png` | Top 15 encoded features used by the Random Forest. |
+| `outputs/metrics/model_metrics.csv` | Stored model comparison metrics. |
 
-- `outputs/confusion_matrices/logistic_regression.png`
-- `outputs/confusion_matrices/decision_tree.png`
-- `outputs/confusion_matrices/random_forest.png`
-- `outputs/roc_curves/model_comparison.png`
-- `outputs/feature_importance/decision_tree.png`
-- `outputs/feature_importance/random_forest.png`
-- `outputs/metrics/model_metrics.csv`
+Confusion-matrix rows are actual classes and columns are predicted classes. Feature importance describes how tree models use encoded features; it does not demonstrate causality, fairness, or that a feature is appropriate for real lending decisions.
 
-A **confusion matrix** compares actual and predicted labels; its rows are actual classes and its columns are predicted classes. The **ROC curve** compares true-positive and false-positive rates across thresholds for all three models. **Feature-importance plots** show the top 15 one-hot-encoded features used by the Decision Tree and Random Forest. Importance is not proof of cause and effect, fairness, or suitability for lending decisions.
+## Streamlit web application
 
-These result images and the metrics CSV are kept eligible for GitHub by `.gitignore`; Python cache files and other unlisted generated files remain excluded.
+The web interface is in the root-level `app.py`. It loads the already-trained Random Forest and does not retrain a model when the app starts. The app reads categorical dropdown choices and numeric defaults from the saved model's fitted preprocessing pipeline.
 
-## Project structure
+The applicant form has inputs for all 20 model features: non-negative numeric fields use number inputs, and categorical fields use dropdowns with values observed by the saved model. On submission, the existing `predict_applicant` function validates the values and runs the saved preprocessing/model pipeline. The page displays **Good Credit** or **Bad Credit** and the model's estimated probability for class `1` (bad credit).
 
-`[GitHub]` means the file should be included in the submission. `[Local]` means it is generated or machine-specific and excluded by `.gitignore`. `[Optional]` identifies a component useful for development but not required to train/evaluate/predict.
+If `models/random_forest.joblib` is missing, the app displays a message telling the user to train the models first. The model probability is an estimate, not a guarantee or a real-world credit decision.
+
+## Web application screenshots
+
+The following image references use the requested relative paths. **The screenshot files are not currently present in this project.** The `screenshots/` directory contains only `.gitkeep`; add the real screenshots at the paths below to have them display on GitHub. No screenshots have been generated or fabricated.
+
+### Application home
+
+![Credit Scoring Streamlit application home screen](screenshots/app_home.png)
+
+*Caption: Main applicant input form. Add the actual `screenshots/app_home.png` image to display it here.*
+
+### Good Credit prediction
+
+![Streamlit Good Credit prediction result](screenshots/good_credit.png)
+
+*Caption: Example interface after a Good Credit prediction. Add the actual `screenshots/good_credit.png` image to display it here.*
+
+### Bad Credit prediction
+
+![Streamlit Bad Credit prediction result](screenshots/bad_credit.png)
+
+*Caption: Example interface after a Bad Credit prediction. Add the actual `screenshots/bad_credit.png` image to display it here.*
+
+## Project structure and GitHub files
+
+`[GitHub]` indicates files intended for version control. `[Local / ignored]` indicates machine-specific, downloaded, or regeneratable files excluded by `.gitignore`. `[Add later]` indicates a screenshot path reserved for the real image you will provide.
 
 ```text
 credit-scoring-model/
-├── .gitignore                              [GitHub]
+├── .git/                                      [Local Git metadata]
+├── .gitignore                                 [GitHub]
+├── .venv/                                     [Local / ignored Python environment]
 ├── .vscode/
-│   └── settings.json                       [GitHub; shared editor setting]
-├── .venv/                                  [Local; Python environment]
+│   └── settings.json                          [GitHub; shared VS Code setting]
+├── app.py                                     [GitHub; Streamlit interface]
 ├── data/
-│   ├── raw/
-│   │   ├── .gitkeep                        [GitHub; keeps the folder]
-│   │   └── german.data                     [Local; downloaded, ignored]
-│   └── processed/
-│       └── .gitkeep                        [GitHub; reserved folder]
-├── notebooks/
-│   └── credit_scoring_eda.ipynb            [GitHub]
-├── src/
-│   ├── __init__.py                         [GitHub]
-│   ├── data_preprocessing.py               [GitHub]
-│   ├── train_model.py                      [GitHub]
-│   ├── evaluate_model.py                   [GitHub]
-│   └── predict.py                          [GitHub]
+│   ├── processed/
+│   │   └── .gitkeep                           [GitHub; reserved folder]
+│   └── raw/
+│       ├── .gitkeep                           [GitHub; keeps folder]
+│       └── german.data                        [Local / ignored UCI download]
 ├── models/
-│   ├── .gitkeep                            [GitHub; keeps the folder]
-│   └── *_*.joblib                          [Local; trained model files]
+│   ├── .gitkeep                               [GitHub; keeps folder]
+│   ├── decision_tree.joblib                   [Local / ignored trained model]
+│   ├── logistic_regression.joblib             [Local / ignored trained model]
+│   └── random_forest.joblib                   [Local / ignored trained model]
+├── notebooks/
+│   └── credit_scoring_eda.ipynb               [GitHub]
 ├── outputs/
 │   ├── confusion_matrices/
-│   │   ├── .gitkeep                        [GitHub]
-│   │   └── <model>.png                     [GitHub; evaluation result]
-│   ├── roc_curves/
-│   │   ├── .gitkeep                        [GitHub]
-│   │   └── model_comparison.png             [GitHub; evaluation result]
+│   │   ├── .gitkeep                           [GitHub]
+│   │   ├── decision_tree.png                  [GitHub; generated result]
+│   │   ├── logistic_regression.png             [GitHub; generated result]
+│   │   └── random_forest.png                  [GitHub; generated result]
 │   ├── feature_importance/
-│   │   ├── .gitkeep                        [GitHub]
-│   │   └── <tree-model>.png                 [GitHub; evaluation result]
-│   └── metrics/
-│       ├── .gitkeep                        [GitHub]
-│       └── model_metrics.csv                [GitHub; evaluation result]
-└── requirements.txt                        [GitHub]
+│   │   ├── .gitkeep                           [GitHub]
+│   │   ├── decision_tree.png                  [GitHub; generated result]
+│   │   └── random_forest.png                  [GitHub; generated result]
+│   ├── metrics/
+│   │   ├── .gitkeep                           [GitHub]
+│   │   └── model_metrics.csv                  [GitHub; generated result]
+│   └── roc_curves/
+│       ├── .gitkeep                           [GitHub]
+│       └── model_comparison.png                [GitHub; generated result]
+├── screenshots/
+│   ├── .gitkeep                               [GitHub; keeps folder]
+│   ├── app_home.png                           [Add later; real screenshot]
+│   ├── good_credit.png                        [Add later; real screenshot]
+│   └── bad_credit.png                         [Add later; real screenshot]
+├── src/
+│   ├── __init__.py                            [GitHub]
+│   ├── data_preprocessing.py                  [GitHub]
+│   ├── evaluate_model.py                      [GitHub]
+│   ├── predict.py                             [GitHub]
+│   └── train_model.py                         [GitHub]
+├── README.md                                  [GitHub]
+└── requirements.txt                           [GitHub]
 ```
 
-| Folder or file | Purpose, contents, and connection to the project | GitHub |
+| Folder or file | Purpose and connection | GitHub status |
 |---|---|---|
-| `data/` | Holds dataset files used by preprocessing. `train_model.py` and `evaluate_model.py` get data through `data_preprocessing.py`. | Folder placeholders included |
-| `data/raw/` | Stores the original downloaded UCI file. The loader reads it; the download function creates it if missing. | Keep the dataset file local; include `.gitkeep` |
-| `data/processed/` | Reserved for future saved/cleaned data. The current pipeline preprocesses data in memory and does not write here. | Include `.gitkeep`; no processed data currently generated |
-| `notebooks/` | Contains exploratory analysis and plots for learning. The notebook imports the shared loader from `src/`. | Include the notebook |
-| `src/` | Python package with the data, training, evaluation, and prediction workflow. | Include source files |
-| `src/__init__.py` | Marks `src` as a Python package so `python -m src.train_model` and related module commands work. | Include |
-| `src/data_preprocessing.py` | Downloads/loads data, names the features, maps labels, defines preprocessing, and creates the shared split. Used by the other modules. | Include |
-| `src/train_model.py` | Builds and fits all three preprocessing/model pipelines, then saves them to `models/`. | Include |
-| `src/evaluate_model.py` | Loads the saved models, computes metrics on the held-out test data, and writes the CSV and plots to `outputs/`. | Include |
-| `src/predict.py` | Validates one applicant's JSON fields, loads a saved pipeline, and returns a `Good`/`Bad` prediction and bad-risk probability. | Include |
-| `models/` | Receives trained `.joblib` pipelines required by evaluation and prediction. Training recreates them. | Include `.gitkeep`; exclude model binaries |
-| `outputs/` | Stores generated evaluation results. The named plots and metrics in the tree are useful submission evidence; evaluation regenerates them. | Include named plots and CSV |
-| `requirements.txt` | Lists NumPy, Pandas, Matplotlib, Seaborn, scikit-learn, joblib, and Jupyter dependencies. | Include |
-| `README.md` | Explains the project, dataset, results, commands, limitations, and submission structure. | Include |
-| `.gitignore` | Excludes the environment, raw data, model binaries, caches, secrets-file patterns, and temporary files, while allowing the final evaluation artifacts. | Include |
-| `.venv/` | Local virtual environment containing installed Python packages. It is machine-specific and can be recreated from `requirements.txt`. | Exclude |
-| `.vscode/settings.json` | Sets VS Code's default Python environment manager to `venv`; it contains no machine-specific interpreter path. | Include; optional for other editors |
+| `.git/` | Git's local repository metadata; it is created by Git and is not committed as a project file. | Local metadata |
+| `.gitignore` | Prevents local environments, raw data, model binaries, caches, secrets, and temporary files from being staged; allows the named evaluation artifacts. | Include |
+| `.venv/` | Local Python virtual environment with installed dependencies. Recreate it from `requirements.txt`. | Exclude |
+| `.vscode/settings.json` | Selects VS Code's virtual-environment manager and has no machine-specific interpreter path. | Include; editor-specific |
+| `app.py` | Loads the saved Random Forest, derives its feature choices, and invokes the prediction module for form submissions. | Include |
+| `data/raw/` | Holds the original UCI dataset read by the preprocessing module. | Include `.gitkeep`; exclude dataset file |
+| `data/processed/` | Reserved for prepared data; the current pipeline processes data in memory and does not write here. | Include `.gitkeep` |
+| `notebooks/credit_scoring_eda.ipynb` | Loads the shared data loader and provides introductory exploratory analysis. | Include |
+| `src/__init__.py` | Makes `src` a Python package for `python -m src...` commands. | Include |
+| `src/data_preprocessing.py` | Downloads/loads data, defines feature groups and preprocessing, maps labels, and creates the shared train/test split. | Include |
+| `src/train_model.py` | Builds and fits all three model pipelines and saves them under `models/`. | Include |
+| `src/evaluate_model.py` | Loads saved pipelines, calculates metrics on the held-out partition, and generates CSV/plot results in `outputs/`. | Include |
+| `src/predict.py` | Validates applicant input and predicts a Good/Bad label and bad-risk probability using a saved model; also provides the CLI. | Include |
+| `models/` | Stores pipelines used by evaluation, CLI prediction, and Streamlit. Training recreates them. | Include `.gitkeep`; exclude `.joblib` files |
+| `outputs/` | Contains confusion matrices, ROC plot, tree feature-importance plots, and the metrics CSV. | Include current named results |
+| `screenshots/` | Reserved for actual Streamlit UI screenshots embedded above. Images have not yet been provided. | Include `.gitkeep`; add real PNGs later |
+| `requirements.txt` | Lists the Python libraries needed for analysis, training, evaluation, notebook, and web app. | Include |
+| `README.md` | Project documentation and run instructions. | Include |
 
-The actual saved model files are `logistic_regression.joblib`, `decision_tree.joblib`, and `random_forest.joblib`. They are intentionally ignored because they can be regenerated with the training command and may depend on installed library versions.
+`src/__pycache__/` may appear after Python runs. It is generated automatically and ignored by `.gitignore`; it is not required in the submission. The trained `.joblib` files and raw dataset can be recreated/downloaded locally, so they are excluded from GitHub.
 
-## Installation and PowerShell commands
+## Installation and execution (Windows PowerShell)
 
-Use Python 3.10 or newer. In the commands below, replace the project path if you cloned the repository somewhere other than `D:\CodeAlpha_CreditScoringModel`.
+Use Python 3.10 or newer. Replace the example path if the project is in another location.
 
-### 1. Open the project directory
+### 1. Open the project and create/activate the virtual environment
 
 ```powershell
 Set-Location -Path "D:\CodeAlpha_CreditScoringModel"
-```
-
-### 2. Create and activate `.venv`
-
-The first command creates the environment only if it does not exist. Activation is needed in each new PowerShell window.
-
-```powershell
 if (-not (Test-Path .\.venv\Scripts\Activate.ps1)) { py -m venv .venv }
 .\.venv\Scripts\Activate.ps1
 ```
 
-### 3. Install dependencies
+### 2. Install dependencies
 
 ```powershell
 python -m pip install -r .\requirements.txt
 ```
 
-### 4. Train all three models
+### 3. Train all three models
 
 ```powershell
 python -m src.train_model
 ```
 
-This downloads the dataset if necessary and creates the three model files in `models/`.
+If `data/raw/german.data` is absent, training downloads it from UCI. The three fitted pipelines are saved to `models/`.
 
-### 5. Evaluate the models and generate plots
+### 4. Evaluate the models and generate outputs
 
 ```powershell
 python -m src.evaluate_model
 ```
 
-This evaluates all three models and generates the confusion matrices, combined ROC curve, Decision Tree and Random Forest feature-importance plots, and metrics CSV listed above. There is no separate plot-generation module; rerun this evaluation command to regenerate them.
+This writes the metrics CSV, three confusion matrices, the combined ROC curve, and two feature-importance plots to `outputs/`.
 
-To list the generated plots:
+### 5. Use the command-line prediction module
 
-```powershell
-Get-ChildItem .\outputs\confusion_matrices, .\outputs\roc_curves, .\outputs\feature_importance
-```
-
-### 6. Check the prediction command
+Check its options:
 
 ```powershell
 python -m src.predict --help
 ```
 
-### 7. Make a prediction from JSON
+Prepare `applicant.json` in the project root with exactly the 20 input feature names listed above. Use numeric JSON numbers for numeric features and category codes supported by the saved model for categorical features; do not include the target label. Then run:
 
-Save a JSON object with all 20 feature names as `applicant.json` in the project root. For example, this shows the required JSON shape and original categorical-code format:
+Example input shape:
 
 ```json
 {
@@ -262,33 +318,35 @@ Save a JSON object with all 20 feature names as `applicant.json` in the project 
 }
 ```
 
-This example is for input format only. Replace its values with the applicant values you intend to test. Numeric fields must be finite JSON numbers; categorical values must be string codes known to the selected trained model. The JSON must not include the target label.
-
-Run the default Random Forest:
+This demonstrates the input format only. The prediction module validates that categorical values are supported by the selected saved model.
 
 ```powershell
 python -m src.predict --input .\applicant.json
 ```
 
-Select a different saved model if desired:
+The Random Forest is the default. To specify another saved model:
 
 ```powershell
 python -m src.predict --input .\applicant.json --model .\models\logistic_regression.joblib
 ```
 
-The output contains the predicted label (`Good` or `Bad`) and the estimated probability of bad risk. This is a model estimate, not a guarantee.
+### 6. Run the Streamlit web application
 
-### 8. Check dependency conflicts
+Ensure `models/random_forest.joblib` exists. If it does not, run the training command above first. Then start the app from the project root:
+
+```powershell
+python -m streamlit run app.py
+```
+
+Streamlit opens the application in a browser. The app loads the saved Random Forest and does not retrain it at startup.
+
+### 7. Check dependency consistency
 
 ```powershell
 python -m pip check
 ```
 
-`No broken requirements found.` means pip did not detect dependency conflicts in the active environment.
-
 ### Optional: open the exploratory notebook
-
-Jupyter is listed in `requirements.txt`. Once dependencies are installed, launch the notebook from the project root:
 
 ```powershell
 jupyter notebook .\notebooks\credit_scoring_eda.ipynb
@@ -296,23 +354,24 @@ jupyter notebook .\notebooks\credit_scoring_eda.ipynb
 
 ## Limitations and future improvements
 
-### Current limitations
+### Limitations
 
-- The dataset has only 1,000 records and was created in 1994; it does not represent modern lending populations.
+- The dataset has only 1,000 records and dates from 1994; it does not represent modern lending populations.
 - The target is a historical label, not a verified measure of a person's future ability to repay.
-- The data includes sensitive attributes such as personal status/sex and foreign-worker status. Their use can reproduce unfair patterns.
-- The reported metrics use one stratified 80/20 split. Results can vary with a different sample or split; the project does not currently run cross-validation.
-- The default prediction threshold is the classifier's default threshold. UCI also provides a cost matrix, but this implementation does not tune its threshold or optimize that matrix.
-- Feature importance and predicted probabilities do not establish causality, fairness, or probability calibration.
-- This is a local educational project, not a deployed or legally reviewed credit decision system.
+- Sensitive characteristics such as personal status/sex and foreign-worker status are present and can contribute to unfair outcomes.
+- The metrics come from one stratified 80/20 split. The project does not currently use cross-validation or provide uncertainty estimates.
+- UCI documents a misclassification cost matrix, but this implementation does not tune its classification threshold or optimize that matrix.
+- A model prediction or feature-importance score does not establish cause and effect, fairness, or probability calibration.
+- This is an educational example, not a deployed, legally reviewed, or appropriate real-world loan-approval system.
 
-### Possible future improvements
+### Future improvements
 
-- Add automated unit and integration tests for data validation, training, and predictions.
-- Use cross-validation and tune model hyperparameters on training data only.
-- Compare threshold choices using a validation set and an explicitly chosen error-cost policy.
-- Assess calibration and report class-specific metrics and uncertainty.
-- Add fairness analysis and carefully justify whether sensitive or proxy features should be used.
-- Evaluate on a larger, more recent, appropriately licensed dataset before considering any real-world research use.
+- Add automated tests for data loading, input validation, model evaluation, and web interactions.
+- Add cross-validation and tune hyperparameters using training data only.
+- Compare thresholds using a validation set and an explicitly justified error-cost policy.
+- Evaluate probability calibration and fairness impacts.
+- Explore a larger, more recent, appropriately licensed dataset for research and learning.
 
+## Dataset citation
 
+Hofmann, H. (1994). *Statlog (German Credit Data).* UCI Machine Learning Repository. <https://doi.org/10.24432/C5NC77>. Dataset page: <https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data>.
