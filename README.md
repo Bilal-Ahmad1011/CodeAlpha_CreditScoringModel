@@ -2,7 +2,6 @@
 
 A beginner-friendly machine-learning project for exploring credit-risk classification with the UCI Statlog German Credit dataset. The project includes exploratory data analysis, preprocessing, three classification models, model evaluation, command-line predictions, and a Streamlit web application.
 
-> **Educational use only.** This project is not suitable for real credit approval or other consequential decisions. The dataset is small, historical, and contains sensitive attributes.
 
 ## Project overview
 
@@ -351,6 +350,4 @@ jupyter notebook .\notebooks\credit_scoring_eda.ipynb
 - Evaluate probability calibration and fairness impacts.
 - Explore a larger, more recent, appropriately licensed dataset for research and learning.
 
-## Dataset citation
 
-Hofmann, H. (1994). *Statlog (German Credit Data).* UCI Machine Learning Repository. <https://doi.org/10.24432/C5NC77>. Dataset page: <https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data>.
